@@ -1,26 +1,69 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #e8e4dc;
+  --foreground: #1c1917;
+  --cal-paper: #f7f4ee;
+  --cal-surface: #fffcf7;
+  --cal-notes-bg: #f0ebe3;
+  --cal-border: #d6cfc3;
+  --cal-ink: #1c1917;
+  --cal-muted: #78716c;
+  --cal-accent: #b45309;
+  --cal-accent-soft: rgba(180, 83, 9, 0.12);
+  --cal-accent-ink: #7c2d12;
+  --cal-range-mid: rgba(180, 83, 9, 0.18);
+  --cal-range-start-bg: rgba(194, 65, 12, 0.22);
+  --cal-range-end-bg: rgba(136, 19, 55, 0.15);
+  --cal-range-single: rgba(180, 83, 9, 0.25);
+  --cal-range-start-ring: #c2410c;
+  --cal-range-end-ring: #9f1239;
+  --cal-range-single-ring: #b45309;
+  --cal-holiday: #0d9488;
+  --cal-shadow: 0 25px 50px -12px rgba(28, 25, 23, 0.25),
+    0 0 0 1px rgba(28, 25, 23, 0.06);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-cal-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #1c1917;
+    --foreground: #e7e5e4;
+    --cal-paper: #292524;
+    --cal-surface: #1c1917;
+    --cal-notes-bg: #0c0a09;
+    --cal-border: #44403c;
+    --cal-ink: #e7e5e4;
+    --cal-muted: #a8a29e;
+    --cal-accent: #fbbf24;
+    --cal-accent-soft: rgba(251, 191, 36, 0.15);
+    --cal-accent-ink: #fef3c7;
+    --cal-range-mid: rgba(251, 191, 36, 0.2);
+    --cal-range-start-bg: rgba(251, 146, 60, 0.22);
+    --cal-range-end-bg: rgba(244, 114, 182, 0.18);
+    --cal-range-single: rgba(251, 191, 36, 0.28);
+    --cal-range-start-ring: #fb923c;
+    --cal-range-end-ring: #f472b6;
+    --cal-range-single-ring: #fbbf24;
+    --cal-holiday: #2dd4bf;
+    --cal-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5),
+      0 0 0 1px rgba(255, 255, 255, 0.06);
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-cal-sans), system-ui, sans-serif;
+}
+
+.wall-calendar-root .cal-btn:focus-visible {
+  outline: 2px solid var(--cal-accent);
+  outline-offset: 2px;
 }

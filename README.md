@@ -1,36 +1,28 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Interactive wall calendar
 
-## Getting Started
+Next.js (App Router) implementation of a **wall-calendar** style UI: hero imagery per month, an inclusive **day range selector** with distinct styles for start, end, and in-between days, and an integrated **notes** area (month memo + notes keyed to the selected range). Data persists in **`localStorage`** — no backend.
 
-First, run the development server:
+## Run locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Build
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build
+npm start
+```
 
-## Learn More
+## Design choices
 
-To learn more about Next.js, take a look at the following resources:
+- **Client-only calendar:** `CalendarShell` loads `WallCalendar` with `next/dynamic` and `ssr: false` so `localStorage` reads run only in the browser (no hydration mismatch).
+- **Layout:** Large screens use a split panel (hero + calendar + notes); small screens stack vertically with 44px minimum touch targets on day cells.
+- **State:** Range selection uses two clicks (start then end); a third pair of clicks starts a new range. Changing month clears the selection to avoid off-screen ranges.
+- **Persistence:** One JSON blob under `wall-calendar-v1` stores `memos` by `YYYY-MM` and `notes` by normalized `YYYY-MM-DD_YYYY-MM-DD` keys.
+- **Extras:** Decorative binding rings, subtle month transition, sample **US holiday** dots for 2026, and system **dark mode** via CSS variables.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

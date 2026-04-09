@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   buildMonthGrid,
   calendarDate,
@@ -65,27 +65,11 @@ export default function WallCalendar() {
   const [viewMonth, setViewMonth] = useState(today.getMonth());
   const [rangeStart, setRangeStart] = useState<Date | null>(null);
   const [rangeEnd, setRangeEnd] = useState<Date | null>(null);
-  const [monthMemo, setMonthMemo] = useState("");
-  const [selectionNote, setSelectionNote] = useState("");
-  const [persisted, setPersisted] = useState<Persisted>({
-    memos: {},
-    notes: {},
-  });
-  const [mounted, setMounted] = useState(false);
+  const [data, setData] = useState<Persisted>(loadPersisted);
   const [panelEnter, setPanelEnter] = useState(true);
 
   const mk = monthKey(viewYear, viewMonth);
-
-  useEffect(() => {
-    setMounted(true);
-    setPersisted(loadPersisted());
-  }, []);
-
-  useEffect(() => {
-    if (!mounted) return;
-    const p = loadPersisted();
-    setMonthMemo(p.memos[mk] ?? "");
-  }, [mk, mounted]);
+  const monthMemo = data.memos[mk] ?? "";
 
   const bounds = rangeBounds(rangeStart, rangeEnd);
   const rangeStorageKey = useMemo(() => {
@@ -93,37 +77,21 @@ export default function WallCalendar() {
     return normalizedRangeKey(rangeStart!, rangeEnd);
   }, [bounds, rangeStart, rangeEnd]);
 
-  useEffect(() => {
-    if (!mounted || !rangeStorageKey) {
-      setSelectionNote("");
-      return;
-    }
-    const p = loadPersisted();
-    setSelectionNote(p.notes[rangeStorageKey] ?? "");
-  }, [rangeStorageKey, mounted]);
+  const selectionNote = rangeStorageKey ? (data.notes[rangeStorageKey] ?? "") : "";
 
-  const persistMemo = useCallback(
-    (value: string) => {
-      setPersisted((prev) => {
-        const next = {
-          ...prev,
-          memos: { ...prev.memos, [mk]: value },
-        };
-        savePersisted(next);
-        return next;
-      });
-    },
-    [mk],
-  );
+  const setMonthMemo = useCallback((value: string) => {
+    setData((prev) => {
+      const next = { ...prev, memos: { ...prev.memos, [mk]: value } };
+      savePersisted(next);
+      return next;
+    });
+  }, [mk]);
 
-  const persistSelectionNote = useCallback(
+  const setSelectionNote = useCallback(
     (value: string) => {
       if (!rangeStorageKey) return;
-      setPersisted((prev) => {
-        const next = {
-          ...prev,
-          notes: { ...prev.notes, [rangeStorageKey]: value },
-        };
+      setData((prev) => {
+        const next = { ...prev, notes: { ...prev.notes, [rangeStorageKey]: value } };
         savePersisted(next);
         return next;
       });
@@ -142,6 +110,8 @@ export default function WallCalendar() {
   };
 
   const goMonth = (delta: number) => {
+    setRangeStart(null);
+    setRangeEnd(null);
     setPanelEnter(false);
     const d = new Date(viewYear, viewMonth + delta, 1);
     setViewYear(d.getFullYear());
@@ -170,7 +140,7 @@ export default function WallCalendar() {
     : "Click a day to set the start of your range, then another day for the end.";
 
   return (
-    <div className="wall-calendar-root mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="wall-calendar-root mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       <div
         className={[
           "flex flex-col overflow-hidden rounded-2xl border border-[var(--cal-border)] bg-[var(--cal-paper)] shadow-[var(--cal-shadow)] lg:min-h-[560px] lg:flex-row",
@@ -178,15 +148,14 @@ export default function WallCalendar() {
           panelEnter ? "motion-safe:opacity-100" : "motion-safe:opacity-90 motion-safe:scale-[0.99]",
         ].join(" ")}
       >
-        {/* Hero — wall calendar visual anchor */}
-        <div className="relative flex min-h-[220px] flex-shrink-0 flex-col justify-end lg:min-h-0 lg:w-[min(42%,420px)] lg:max-w-md">
+        <div className="relative flex min-h-[220px] shrink-0 flex-col justify-end lg:min-h-0 lg:w-72 xl:w-80">
           <div className="absolute inset-0">
             <Image
               src={heroSrc}
               alt=""
               fill
               className="object-cover"
-              sizes="(max-width: 1024px) 100vw, 420px"
+              sizes="(max-width: 1024px) 100vw, 320px"
               priority
             />
             <div
@@ -203,7 +172,6 @@ export default function WallCalendar() {
             </h2>
             <p className="mt-2 text-sm text-white/85">{viewYear}</p>
           </div>
-          {/* Binding rings decoration */}
           <div
             className="absolute left-1/2 top-3 z-[2] flex -translate-x-1/2 gap-3 lg:left-6 lg:translate-x-0"
             aria-hidden
@@ -217,7 +185,6 @@ export default function WallCalendar() {
           </div>
         </div>
 
-        {/* Calendar + notes */}
         <div className="flex min-w-0 flex-1 flex-col border-t border-[var(--cal-border)] lg:border-l lg:border-t-0">
           <div className="flex flex-1 flex-col lg:flex-row">
             <div className="min-w-0 flex-1 p-4 sm:p-6">
@@ -249,28 +216,28 @@ export default function WallCalendar() {
                 </button>
               </div>
 
-              <div
-                className="mt-4 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wide text-[var(--cal-muted)] sm:text-xs"
-                role="row"
-              >
-                {WEEKDAYS.map((w) => (
-                  <div key={w} className="py-2" role="columnheader">
-                    {w}
-                  </div>
-                ))}
-              </div>
-
-              <div
-                className="mt-1 grid grid-cols-7 gap-1"
-                role="grid"
-                aria-label={`Calendar for ${MONTH_NAMES[viewMonth]} ${viewYear}`}
-              >
+              <div className="mt-4 w-full max-w-full overflow-x-auto overscroll-x-contain pb-1 [-webkit-overflow-scrolling:touch] lg:overflow-visible lg:pb-0">
+                <div
+                  className="grid w-full min-w-[22.75rem] grid-cols-[repeat(7,minmax(2.75rem,1fr))] gap-x-2 gap-y-2 sm:gap-x-2.5 lg:min-w-0 lg:grid-cols-[repeat(7,minmax(0,1fr))]"
+                  role="grid"
+                  aria-label={`Calendar for ${MONTH_NAMES[viewMonth]} ${viewYear}`}
+                >
+                  {WEEKDAYS.map((w) => (
+                    <div
+                      key={w}
+                      className="select-none px-0.5 py-2 text-center text-[10px] font-semibold uppercase leading-none tracking-wide text-[var(--cal-muted)] sm:text-xs"
+                      role="columnheader"
+                    >
+                      {w}
+                    </div>
+                  ))}
                 {grid.map((cell, idx) => {
                   if (cell === null) {
                     return (
                       <div
                         key={`e-${idx}`}
-                        className="aspect-square min-h-[40px] sm:min-h-[44px]"
+                        className="h-12 min-h-12 min-w-0 shrink-0"
+                        aria-hidden
                       />
                     );
                   }
@@ -301,7 +268,8 @@ export default function WallCalendar() {
                     today,
                   );
                   const holiday = holidayForDay(viewYear, viewMonth, day);
-                  const singleDay = bounds && bounds.lo.getTime() === bounds.hi.getTime();
+                  const singleDay =
+                    bounds && bounds.lo.getTime() === bounds.hi.getTime();
 
                   let cellBg = "bg-[var(--cal-surface)]";
                   if (inRange && !isStart && !isEnd) {
@@ -314,42 +282,45 @@ export default function WallCalendar() {
                         : "bg-[var(--cal-range-end-bg)]";
                   }
 
+                  const selectionOutline =
+                    singleDay && isStart
+                      ? "shadow-[inset_0_0_0_2px_var(--cal-range-single-ring)]"
+                      : isStart
+                        ? "shadow-[inset_0_0_0_2px_var(--cal-range-start-ring)]"
+                        : isEnd
+                          ? "shadow-[inset_0_0_0_2px_var(--cal-range-end-ring)]"
+                          : "";
+
                   return (
                     <button
                       key={day}
                       type="button"
                       onClick={() => handleDayClick(day)}
                       className={[
-                        "relative flex aspect-square min-h-[40px] min-w-0 flex-col items-center justify-center rounded-lg border text-sm font-medium touch-manipulation sm:min-h-[44px]",
+                        "relative box-border grid h-12 min-h-12 w-full min-w-0 shrink-0 place-items-center overflow-hidden rounded-lg border border-[var(--cal-border)] text-sm font-medium leading-none tabular-nums touch-manipulation",
                         cellBg,
-                        "border-[var(--cal-border)] text-[var(--cal-ink)]",
-                        isStart &&
-                          "z-[1] ring-2 ring-[var(--cal-range-start-ring)] ring-offset-2 ring-offset-[var(--cal-paper)]",
-                        isEnd &&
-                          !singleDay &&
-                          "z-[1] ring-2 ring-[var(--cal-range-end-ring)] ring-offset-2 ring-offset-[var(--cal-paper)]",
-                        singleDay &&
-                          isStart &&
-                          "ring-2 ring-[var(--cal-range-single-ring)] ring-offset-2 ring-offset-[var(--cal-paper)]",
-                        "hover:border-[var(--cal-accent)] active:scale-[0.97]",
+                        "text-[var(--cal-ink)]",
+                        selectionOutline,
+                        "hover:border-[var(--cal-accent)] focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--cal-accent)]",
                       ]
                         .filter(Boolean)
                         .join(" ")}
                       aria-label={`${MONTH_NAMES[viewMonth]} ${day}, ${viewYear}${holiday ? `, ${holiday}` : ""}`}
                     >
-                      <span>{day}</span>
+                      <span className="pointer-events-none">{day}</span>
                       {holiday && (
                         <span
-                          className="mt-0.5 h-1 w-1 rounded-full bg-[var(--cal-holiday)]"
+                          className="pointer-events-none absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-[var(--cal-holiday)] ring-1 ring-[var(--cal-surface)]"
                           title={holiday}
                         />
                       )}
                       {isToday && (
-                        <span className="absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-[var(--cal-accent)]" />
+                        <span className="pointer-events-none absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-[var(--cal-accent)]" />
                       )}
                     </button>
                   );
                 })}
+                </div>
               </div>
 
               <p className="mt-4 text-xs text-[var(--cal-muted)]">
@@ -358,8 +329,7 @@ export default function WallCalendar() {
               </p>
             </div>
 
-            {/* Notes panel */}
-            <aside className="w-full border-t border-[var(--cal-border)] bg-[var(--cal-notes-bg)] p-4 sm:p-6 lg:w-[min(100%,340px)] lg:border-l lg:border-t-0">
+            <aside className="w-full shrink-0 border-t border-[var(--cal-border)] bg-[var(--cal-notes-bg)] p-4 sm:p-6 lg:w-72 lg:border-l lg:border-t-0 xl:w-80">
               <h3 className="font-[family-name:var(--font-cal-display)] text-xl font-semibold text-[var(--cal-ink)]">
                 Notes
               </h3>
@@ -372,10 +342,7 @@ export default function WallCalendar() {
                 Month memo
                 <textarea
                   value={monthMemo}
-                  onChange={(e) => {
-                    setMonthMemo(e.target.value);
-                    persistMemo(e.target.value);
-                  }}
+                  onChange={(e) => setMonthMemo(e.target.value)}
                   rows={4}
                   className="mt-2 w-full resize-y rounded-lg border border-[var(--cal-border)] bg-[var(--cal-surface)] p-3 text-sm text-[var(--cal-ink)] placeholder:text-[var(--cal-muted)] focus:border-[var(--cal-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--cal-accent-soft)]"
                   placeholder={`Plans, reminders, or themes for ${MONTH_NAMES[viewMonth]}…`}
@@ -392,10 +359,7 @@ export default function WallCalendar() {
                 <textarea
                   value={selectionNote}
                   disabled={!bounds}
-                  onChange={(e) => {
-                    setSelectionNote(e.target.value);
-                    persistSelectionNote(e.target.value);
-                  }}
+                  onChange={(e) => setSelectionNote(e.target.value)}
                   rows={5}
                   className="mt-2 w-full resize-y rounded-lg border border-[var(--cal-border)] bg-[var(--cal-surface)] p-3 text-sm text-[var(--cal-ink)] placeholder:text-[var(--cal-muted)] focus:border-[var(--cal-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--cal-accent-soft)] disabled:cursor-not-allowed disabled:opacity-50"
                   placeholder={
